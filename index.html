@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My-travel-shop | 나만의 여행</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// 1. 연결 설정: 아래 두 줄만 변경하세요.
+const SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
+const SUPABASE_KEY = 'YOUR-PUBLISHABLE-KEY';
+</script>
+<style>
+/* 2. 브랜드 색상: 이곳에서 전체 색상 변경 */
+:root { --sky:#87ceeb; --white:#fff; --gold:#d4af37;
+  --ink:#183f58; --muted:#526c7c; --pale:#eaf8ff; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:#f7fbfd;
+  font-family:system-ui,sans-serif; line-height:1.6; }
+button,input { font:inherit; }
+button,a { -webkit-tap-highlight-color:transparent; }
+button { cursor:pointer; border:0; border-radius:12px; padding:11px 16px;
+  background:var(--ink); color:white; font-weight:700; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+button:focus-visible,a:focus-visible,input:focus-visible { outline:3px solid #b58b24; outline-offset:3px; }
+a { color:inherit; }
+.wrap { max-width:1100px; margin:auto; padding:0 20px; }
+/* 3. 상단 메뉴와 휴양지 메인 화면 */
+header { background:white; border-bottom:1px solid #dfedf3; position:sticky; top:0; z-index:2; }
+nav { min-height:68px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.brand { display:flex; align-items:center; gap:8px; font-weight:800; text-decoration:none; }
+.brand img { width:46px; height:46px; }
+.hero { background:linear-gradient(125deg,var(--sky),white 65%,#f6df9d); padding:54px 0; }
+.hero .wrap { display:grid; grid-template-columns:1.2fr 1fr; align-items:center; gap:20px; }
+.hero h1 { font-size:clamp(30px,5vw,54px); line-height:1.25; margin:12px 0; letter-spacing:-.05em; }
+.hero img { width:100%; max-height:290px; object-fit:contain; }
+.hero p { color:var(--muted); }
+.eyebrow { font-size:13px; font-weight:800; letter-spacing:.12em; }
+.cta { display:inline-block; padding:11px 20px; border-radius:30px; background:var(--ink); color:white; text-decoration:none; }
+section { scroll-margin-top:85px; margin:38px 0; }
+h2 { letter-spacing:-.04em; margin-bottom:8px; }
+/* 4. 상품 카드와 반응형 그리드 */
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+.card,.panel { background:white; border:1px solid #dfedf3; border-radius:20px; overflow:hidden; box-shadow:0 8px 24px #183f5809; }
+.cover { height:170px; display:grid; place-items:center; text-align:center; padding:15px;
+  background:linear-gradient(145deg,#a4ddf3,#fff4d4); font-size:22px; font-weight:800; }
+.cover img { width:100%; height:100%; object-fit:cover; }
+.cover.has-image { padding:0; }
+.card-body,.panel { padding:20px; }
+.card h3 { margin:0; font-size:19px; }
+.card p { color:var(--muted); min-height:50px; }
+.price { font-size:21px; font-weight:800; }
+.card button { width:100%; margin-top:12px; }
+/* 5. 장바구니와 주문서 */
+.cart-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:14px 0; border-bottom:1px solid #e4edf1; }
+.cart-row strong { flex:1; min-width:140px; }
+.qty { display:flex; gap:8px; align-items:center; }
+.qty button,.remove { background:var(--pale); color:var(--ink); padding:8px 13px; }
+.total { text-align:right; font-size:23px; font-weight:800; margin:20px 0; }
+form { display:grid; gap:12px; }
+label { font-weight:700; }
+input { display:block; width:100%; padding:12px; border:1px solid #b8cfda; border-radius:10px; margin-top:5px; }
+.notice { color:var(--muted); font-size:14px; }
+#message { white-space:pre-wrap; font-weight:700; }
+footer { padding:30px 0; text-align:center; color:var(--muted); border-top:1px solid #dfedf3; }
+@media(max-width:720px) {
+  .hero .wrap { grid-template-columns:1fr; }
+  .hero { padding:32px 0; }
+  .hero img { max-height:200px; }
+  .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .card-body { padding:14px; }
+  .cover { height:130px; font-size:17px; }
+  .card h3 { font-size:17px; }
+}
+@media(max-width:380px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header><nav class="wrap">
+  <a class="brand" href="#"><img src="img/logo.svg" alt="">My-travel-shop</a>
+  <a href="#cart">장바구니 (<span id="count">0</span>)</a>
+</nav></header>
+<div class="hero"><div class="wrap">
+  <div><span class="eyebrow">우리만의 여행 컬렉션</span>
+    <h1>여행을 고르는 즐거움,<br>나만의 여행.</h1>
+    <p>일상에서 벗어나 새로운 풍경을 만나세요.<br>직접 기획한 특별한 여행을 소개합니다.</p>
+    <a class="cta" href="#shop">여행 상품 둘러보기</a>
+  </div>
+  <img src="img/holiday.svg" alt="야자수와 비행기가 있는 휴양지 일러스트">
+</div></div>
+<main class="wrap">
+<section id="shop"><h2>추천 여행 컬렉션</h2>
+  <p class="notice">직접 기획한 여행 상품 · 연습용 가격</p>
+  <p id="status" role="status">상품을 불러오는 중입니다.</p>
+  <div id="products" class="grid"></div>
+</section>
+<section id="cart"><h2>장바구니</h2><div class="panel">
+  <div id="cartList"></div><div class="total" id="total">합계 0원</div>
+</div></section>
+<section id="checkout"><h2>주문서 작성</h2><div class="panel">
+  <form id="orderForm">
+    <label>주문자 이름<input id="name" required maxlength="50" autocomplete="name"></label>
+    <label>연락처<input id="phone" type="tel" required maxlength="20" autocomplete="tel"></label>
+    <p class="notice">연습용 쇼핑몰입니다. 실제 결제 및 예약은 진행되지 않습니다. 테스트용 이름과 연락처만 입력해 주세요.</p>
+    <button id="submit" type="submit" disabled>주문 접수하기</button>
+    <div id="message" role="status" aria-live="polite"></div>
+  </form>
+</div></section>
+</main>
+<footer>My-travel-shop · 여행 기획 연습용 쇼핑몰</footer>
+<script>
+// 6. 브라우저 상태와 공통 함수
+const $ = id => document.getElementById(id);
+const won = n => Number(n).toLocaleString('ko-KR') + '원';
+const storageKey = 'my-travel-shop-cart-v1';
+let db, products = [], cart = {}, ready = false, busy = false;
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) cart = saved;
+} catch { cart = {}; }
+function saveCart() {
+  try { localStorage.setItem(storageKey, JSON.stringify(cart)); } catch {}
+}
+function node(tag, text, cls) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+}
+function button(text, fn, cls) {
+  const b = node('button', text, cls); b.type = 'button'; b.onclick = fn; b.disabled = busy; return b;
+}
+// 상품명과 설명은 textContent 사용: HTML 삽입 방지
+function renderProducts() {
+  $('products').replaceChildren();
+  for (const p of products) {
+    const card = node('article', undefined, 'card');
+    const cover = node('div', p.name, 'cover');
+    if (p.image_url) {
+      const img = node('img'); img.alt = p.name; img.loading = 'lazy';
+      img.onerror = () => { cover.classList.remove('has-image'); cover.textContent = p.name; };
+      try {
+        const url = new URL(p.image_url, location.href);
+        if (['https:', 'http:'].includes(url.protocol)) {
+          cover.classList.add('has-image'); cover.replaceChildren(img); img.src = url.href;
+        }
+      } catch {}
+    }
+    const body = node('div', undefined, 'card-body');
+    body.append(node('h3', p.name), node('p', p.description),
+      node('div', won(p.price), 'price'), button('장바구니 담기', () => change(p.id, 1)));
+    card.append(cover, body); $('products').append(card);
+  }
+}
+// 7. 장바구니: 수량은 상품별 1~20개
+function change(id, delta) {
+  if (busy) return;
+  const q = Math.min(20, (cart[id] || 0) + delta);
+  if (q <= 0) delete cart[id]; else cart[id] = q;
+  saveCart(); renderCart();
+}
+function items() {
+  return products.filter(p => Number.isInteger(cart[p.id]) && cart[p.id] > 0)
+    .map(p => ({ product_id:p.id, name:p.name, price:p.price, quantity:Math.min(20,cart[p.id]) }));
+}
+function sum(list) { return list.reduce((n,p) => n + p.price * p.quantity, 0); }
+function renderCart() {
+  const list = items(); $('cartList').replaceChildren();
+  if (!list.length) $('cartList').append(node('p', ready ? '장바구니가 비어 있습니다.' : '상품 연결 후 장바구니를 표시합니다.'));
+  for (const p of list) {
+    const row = node('div', undefined, 'cart-row');
+    const qty = node('div', undefined, 'qty');
+    qty.append(button('−', () => change(p.product_id,-1)), node('span',p.quantity),
+      button('+', () => change(p.product_id,1)));
+    row.append(node('strong',p.name), qty, node('span',won(p.price*p.quantity)),
+      button('삭제', () => { delete cart[p.product_id]; saveCart(); renderCart(); }, 'remove'));
+    $('cartList').append(row);
+  }
+  $('count').textContent = list.reduce((n,p) => n+p.quantity,0);
+  $('total').textContent = '합계 ' + won(sum(list));
+  $('submit').disabled = !ready || busy || !list.length;
+}
+// 8. 상품 조회: 판매 중인 상품만 화면에 표시
+async function init() {
+  renderCart();
+  try {
+    if (SUPABASE_URL.includes('YOUR-PROJECT') || SUPABASE_KEY.includes('YOUR-')) {
+      $('status').textContent = 'Supabase 연결 주소와 공개 키를 먼저 설정해 주세요.'; return;
+    }
+    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const { data, error } = await db.from('products').select('*').eq('is_active',true).order('name');
+    if (error) throw error;
+    products = data || []; ready = true;
+    cart = Object.fromEntries(items().map(p => [p.product_id,p.quantity])); saveCart();
+    $('status').textContent = products.length ? '' : '현재 판매 중인 상품이 없습니다.';
+    renderProducts(); renderCart();
+  } catch (e) { console.error(e); $('status').textContent = '상품 조회에 실패했습니다. 연결 설정과 SQL 실행 여부를 확인해 주세요.'; }
+}
+// 9. 주문 등록: insert만 사용하고 select는 호출하지 않음
+$('orderForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!ready || busy) return;
+  const list = items(); const name = $('name').value.trim(); const phone = $('phone').value.trim();
+  if (!list.length || !name || !/^[0-9+() -]{8,20}$/.test(phone) || phone.replace(/\D/g,'').length < 8) {
+    $('message').textContent = '상품, 이름, 연락처를 확인해 주세요.'; return;
+  }
+  busy = true; renderCart(); renderProducts(); $('message').textContent = '주문을 접수하고 있습니다.';
+  try {
+    const { error } = await db.from('orders').insert({customer_name:name, phone, items:list, total:sum(list)});
+    if (error) throw error;
+    cart = {}; saveCart(); $('orderForm').reset();
+    $('message').textContent = '주문이 정상적으로 접수되었습니다. 감사합니다! 실제 결제는 진행되지 않았습니다.';
+  } catch (e) { console.error(e); $('message').textContent = '주문 결과를 확인하지 못했습니다. 중복 접수를 피하려면 관리자에게 먼저 확인해 주세요.'; }
+  finally { busy = false; renderCart(); renderProducts(); }
+});
+init();
+</script>
+</body>
+</html>
